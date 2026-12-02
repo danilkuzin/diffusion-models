@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_baseline",
+  "checkpoint": "best",
+  "step": 30000,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 435,
+  "val_loss": {
+    "mean": 1.5754995346069336,
+    "stderr": 0.019058250820750754
+  },
+  "samples": {
+    "sampler": "confidence",
+    "num_steps": 16,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 16,
+    "block_length": 32,
+    "seconds": 2.7397231530012505,
+    "word_validity": {
+      "mean": 0.41978920554879123,
+      "stderr": 0.00436792073846926
+    },
+    "entropy": 2.8556719567831026,
+    "examples": [
+      "Walch has on naowsr as'e or in ne headte\n.Fow is a man pessy   entriee thank e glattectiol of is\nFor nls  dm mofann tts a sthoforc t at eve!\nI mufith a lut aon of ai woaar sdeom, fiiId oo\neisheeho sthatn  asate t os ex I to mix\neyerIn\ntefof ooe shreaththed",
+      "hes; act to ureathe sesthmenteo heme \n\nhonse\ncbac,hf o nertaintin a  eaey   ettre puted slood,bardt\ncoast at onl ohtihow t  a a time tood eoos yn\nteal ha   a here ofe; beceevat do it eMater t:\ntut eo lie he is  sat I sit  make e gasster the\nmn t bbk   ths "
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9471136628345946,
+        "stderr": 0.0032470529490760997
+      },
+      "val_entropy": 3.3319354637018086,
+      "train_entropy": 3.3090842752741243
+    }
+  }
+}

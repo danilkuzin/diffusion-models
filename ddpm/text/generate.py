@@ -10,7 +10,7 @@ from ddpm.text.config import (
     TextConfig,
     load_text_config,
 )
-from ddpm.text.data import Vocab, decode, download_tiny_shakespeare
+from ddpm.text.data import Vocab, decode, download_tiny_shakespeare, encode
 from ddpm.text.eval import load_model
 
 
@@ -22,6 +22,8 @@ def generate(
     num_steps: int,
     seed: int,
     sampler_name: SamplerName,
+    prompt: str | None,
+    block_length: int | None,
 ) -> None:
     in_path = download_tiny_shakespeare(paths.text_data_dir)
     voc = Vocab()
@@ -36,7 +38,17 @@ def generate(
     z = torch.full(
         (num_samples, config.data.seq_len), voc.mask_id, dtype=torch.long, device=generator.device
     )
-    sampler = create_sampler(sampler_name)
+    if prompt is not None:
+        if len(prompt) >= config.data.seq_len:
+            raise ValueError(
+                f"the prompt has {len(prompt)} characters; it must be shorter than "
+                f"seq_len = {config.data.seq_len}"
+            )
+        unknown = sorted(set(prompt) - set(voc.voc))
+        if unknown:
+            raise ValueError(f"characters not in the vocabulary: {unknown}")
+        z[:, : len(prompt)] = encode(prompt, voc, config.device)
+    sampler = create_sampler(sampler_name, block_length)
     with torch.no_grad():
         generated = sampler.sample(
             model,
@@ -69,6 +81,19 @@ def build_parser() -> argparse.ArgumentParser:
         default="ancestral",
         help="ancestral (a sample from the model), or confidence-based, sampled or greedy",
     )
+    parser.add_argument(
+        "--prompt",
+        default=None,
+        type=str,
+        help="text fixed at the start of every sample; in bash, $'...' for newlines",
+    )
+    parser.add_argument(
+        "--block-length",
+        type=int,
+        default=None,
+        help="with a confidence --sampler: blocks of this length, filled left to right "
+        "(default: the whole sequence)",
+    )
 
     return parser
 
@@ -93,5 +118,13 @@ def config_from_argv(
 if __name__ == "__main__":
     config, paths, args = config_from_argv()
     generate(
-        config, paths, args.checkpoint, args.num_samples, args.num_steps, args.seed, args.sampler
+        config,
+        paths,
+        args.checkpoint,
+        args.num_samples,
+        args.num_steps,
+        args.seed,
+        args.sampler,
+        args.prompt,
+        args.block_length,
     )

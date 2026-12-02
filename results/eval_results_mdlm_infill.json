@@ -1,0 +1,99 @@
+{
+  "run_name": "text_mdlm_baseline",
+  "checkpoint": "best",
+  "step": 30000,
+  "sampler": "confidence_greedy",
+  "seed": 0,
+  "num_chunks": 200,
+  "cases": {
+    "middle_both": {
+      "span": [
+        120,
+        136
+      ],
+      "num_steps": 16,
+      "accuracy": {
+        "mean": 0.23624999821186066,
+        "stderr": 0.010908050097542378
+      }
+    },
+    "middle_left": {
+      "span": [
+        120,
+        136
+      ],
+      "num_steps": 136,
+      "accuracy": {
+        "mean": 0.14812499284744263,
+        "stderr": 0.007854753267307044
+      }
+    },
+    "end": {
+      "span": [
+        240,
+        256
+      ],
+      "num_steps": 16,
+      "accuracy": {
+        "mean": 0.1356249898672104,
+        "stderr": 0.007976267373084408
+      }
+    }
+  },
+  "suffix_gain": {
+    "mean": 0.08812499791383743,
+    "stderr": 0.011166197437329177
+  },
+  "examples": [
+    {
+      "truth": "lified as may beseem[¶The spouse of a]ny noble gentleman.¶",
+      "both": "lified as may beseem[¶The nurses of a]ny noble gentleman.¶",
+      "left": "lified as may beseem[ you,¶And that h]ave you done to make"
+    },
+    {
+      "truth": "t a word? Nay, then [thou lovest it n]ot;¶And all my pains",
+      "both": "t a word? Nay, then [I have held me n]ot;¶And all my pains",
+      "left": "t a word? Nay, then [thou hast¶Thou h]ast not so more that"
+    },
+    {
+      "truth": "hou neglect'st or do[st unwillingly¶W]hat I command, I'll ",
+      "both": "hou neglect'st or do[ thy patience,¶T]hat I command, I'll ",
+      "left": "hou neglect'st or do[ not take thee,¶]That thou hast not m"
+    },
+    {
+      "truth": "st I, and here I lea[ve you, sir.¶¶VI]NCENTIO:¶You shall n",
+      "both": "st I, and here I lea[rn you.¶¶DUKE VI]NCENTIO:¶You shall n",
+      "left": "st I, and here I lea[ve thee,¶And tha]t thou hast not for "
+    },
+    {
+      "truth": "ble to this portion.[¶Myself am struc]k in years, I must c",
+      "both": "ble to this portion.[¶This is the wor]k in years, I must c",
+      "left": "ble to this portion.[¶I have done to ]be so some to make t"
+    },
+    {
+      "truth": "hat made gape¶The pi[ne and let thee ]out.¶¶ARIEL:¶I thank",
+      "both": "hat made gape¶The pi[ty of the round ]out.¶¶ARIEL:¶I thank",
+      "left": "hat made gape¶The pi[ty of the times ]of the world of Fran"
+    },
+    {
+      "truth": "m all the subjects t[hat you have,¶Wh]ich first was mine o",
+      "both": "m all the subjects t[o the people,¶Wh]ich first was mine o",
+      "left": "m all the subjects t[o the world,¶Wha]t make you your love"
+    },
+    {
+      "truth": "r Petruchio, will yo[u go with us,¶Or] shall I send my dau",
+      "both": "r Petruchio, will yo[u her grace,¶How] shall I send my dau",
+      "left": "r Petruchio, will yo[u hear you do yo]u?¶¶LUCIO:¶Sir, sir,"
+    },
+    {
+      "truth": " to sip or touch one[ drop of it.¶Thy] husband is thy lord",
+      "both": " to sip or touch one[ that words.¶Thy] husband is thy lord",
+      "left": " to sip or touch one[ peace of my lov]e,¶To make my love, "
+    },
+    {
+      "truth": " less,¶That burn by [day and night: a]nd then I loved thee",
+      "both": " less,¶That burn by [the morneries, a]nd then I loved thee",
+      "left": " less,¶That burn by [the wings of the] world love,¶I have "
+    }
+  ]
+}

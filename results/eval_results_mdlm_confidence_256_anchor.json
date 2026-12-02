@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_baseline",
+  "checkpoint": "best",
+  "step": 30000,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 435,
+  "val_loss": {
+    "mean": 1.5754995346069336,
+    "stderr": 0.019058250820750754
+  },
+  "samples": {
+    "sampler": "confidence",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 256,
+    "seconds": 43.34019563899892,
+    "word_validity": {
+      "mean": 0.9920126684851486,
+      "stderr": 0.0008648711555245634
+    },
+    "entropy": 3.0615329060035794,
+    "examples": [
+      "t the more of the heels of the soul,\nTo make the part of the world of the world,\nWhen that the time of the world of love,\nWhich in the more, that they have done,\nAnd they have renown'd that they were not to sue.\nWhen, what they shall I have more than they ",
+      "t of your grace.\n\nCORIOLNUS:\nNay, I will have gone with your honour\nTo see the house of your honour to have your honour,\nYou have content to take me: if you have consent\nTo make your noble country of your honour\nIs the noble, and you shall have your love,\n"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9471136628345946,
+        "stderr": 0.0032470529490760997
+      },
+      "val_entropy": 3.3319354637018086,
+      "train_entropy": 3.3090842752741243
+    }
+  }
+}

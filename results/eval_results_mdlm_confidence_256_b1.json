@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_baseline",
+  "checkpoint": "best",
+  "step": 30000,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 435,
+  "val_loss": {
+    "mean": 1.5754995346069336,
+    "stderr": 0.019058250820750754
+  },
+  "samples": {
+    "sampler": "confidence",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 1,
+    "seconds": 47.82487735399991,
+    "word_validity": {
+      "mean": 0.8639399418309612,
+      "stderr": 0.0033505895880809825
+    },
+    "entropy": 3.1977343779713454,
+    "examples": [
+      ".\n\nnoble Angelo,\ntribbes; since is charts of my mistress; she\nyet\nshall enjured her whip in power too tho barel, here I\ndo wept her ever: chiose her herselves\nnot forget and Juliet. When then, mistakes\nto think her spoke: but, if he be, none is not\nviolent",
+      "lriet, his unpractua sumjures.\nThe news lie cherchild by unhairly prim\nDoth cloud our coses than then, your honour mays,\nDo might have in firm and the slour of tribunes\nWith wind wit out off, ahe hour should be\nIn warnerous, and true quite and base\nFrom ki"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9471136628345946,
+        "stderr": 0.0032470529490760997
+      },
+      "val_entropy": 3.3319354637018086,
+      "train_entropy": 3.3090842752741243
+    }
+  }
+}

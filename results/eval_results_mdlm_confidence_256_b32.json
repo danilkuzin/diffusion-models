@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_baseline",
+  "checkpoint": "best",
+  "step": 30000,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 435,
+  "val_loss": {
+    "mean": 1.5754995346069336,
+    "stderr": 0.019058250820750754
+  },
+  "samples": {
+    "sampler": "confidence",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 32,
+    "seconds": 44.58151807700051,
+    "word_validity": {
+      "mean": 0.9897918026762361,
+      "stderr": 0.0009078832978926427
+    },
+    "entropy": 3.0673372152746596,
+    "examples": [
+      "e the fore of the king,\nAnd the people prevented to the house of life\nAnd yet they love the king of the world.\n\nBUCKINGHAM:\nI will not say your grace is not be long.\n\nKING RICHARD III:\nWhat says you have done to do in the duke?\n\nBUCKINGHAM:\nWhat safet is n",
+      "e to your grace.\n\nANGELO:\nI would be so with your honour your heart.\n\nISABELLA:\nI would not not so much more, where you have\nBetter to take your grace of your grace,\nNot yet on the house of your love, and yourself\nThat dare you do you short of your honour\n"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9471136628345946,
+        "stderr": 0.0032470529490760997
+      },
+      "val_entropy": 3.3319354637018086,
+      "train_entropy": 3.3090842752741243
+    }
+  }
+}

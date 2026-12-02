@@ -144,6 +144,16 @@ Real validation text (256 sequences) scores 0.947 ± 0.003 word validity and 3.3
 
 From 4 steps on, the confidence sampler (Nie et al. 2025, §2.4) has the higher word validity and the lower entropy: it is not a sample from the model, and it prefers likely characters. At 256 steps its word validity exceeds that of real text, so a higher value is not by itself better text, and unigram entropy does not detect repeated phrases. The greedy variant is omitted: it is deterministic from all masks, so its 256 samples are one sequence.
 
+Semi-autoregressive sampling (Nie et al. 2025, §2.4): the confidence sampler on blocks of 32 characters, left to right, the steps split evenly over the blocks ([`eval_results_mdlm_confidence_<steps>_b32.json`](results/)):
+
+| Steps | Blocks of 32: word validity | Entropy |
+|---|---|---|
+| 16 | 0.420 ± 0.004 | 2.856 |
+| 64 | 0.784 ± 0.003 | 2.960 |
+| 256 | 0.990 ± 0.001 | 3.067 |
+
+Blocks are worse than the whole sequence at 16 and 64 steps, where a step reveals neighbouring characters, and at 256 not distinguishable from a whole-sequence row on the same GPU (below). With blocks of 1 (256 steps, strictly left to right), word validity is 0.864 ± 0.003 and entropy 3.198. These rows ran on another GPU, whose random stream gives a val loss of 1.5755; a whole-sequence row there ([`eval_results_mdlm_confidence_256_anchor.json`](results/eval_results_mdlm_confidence_256_anchor.json)) scores 0.992 ± 0.001, within one combined standard error of the 256-step row above.
+
 ### Samples
 
 Each image run's last training preview: EMA weights at epoch 200, 1000 steps of its config's sampler, from fixed noise.
@@ -219,7 +229,8 @@ python -m ddpm.text.eval -c configs/text/mdlm.yaml --root /data
 python -m ddpm.text.generate -c configs/text/mdlm.yaml --root /data
 python -m ddpm.text.generate -c configs/text/mdlm.yaml --root /data --num-steps 16
 
-# Text: a row of the samplers table; also --sampler ancestral, and 1, 4, 16 and 256 steps
+# Text: a row of the samplers table; also --sampler ancestral, 1, 4, 16 and 256 steps, and
+# --block-length 32 --tag confidence_64_b32
 python -m ddpm.text.eval -c configs/text/mdlm.yaml --root /data --sampler confidence --num-steps 64 --tag confidence_64
 ```
 
@@ -227,7 +238,7 @@ Image training writes a preview grid to `<root>/plots/<run_name>/` at every chec
 
 ## What's next
 
-- **Text, towards LLaDA (Nie et al. 2025):** semi-autoregressive sampling, a model without the time input, and prompted generation.
+- **Text, towards LLaDA (Nie et al. 2025):** a model without the time input, and prompted generation.
 
 ## Papers
 

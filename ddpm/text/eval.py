@@ -53,10 +53,11 @@ def sample_metrics(
     num_steps: int,
     num_samples: int,
     seed: int,
+    block_length: int | None,
 ) -> dict[str, object]:
     """num_samples samples in batches of config.data.batch_size -> their word validity and
     entropy, beside num_samples val chunks' and the train text's."""
-    sampler = create_sampler(sampler_name)
+    sampler = create_sampler(sampler_name, block_length)
     generator = torch.Generator(device=config.device).manual_seed(seed)
     B, L = config.data.batch_size, config.data.seq_len
 
@@ -92,6 +93,7 @@ def sample_metrics(
         "num_samples": num_samples,
         "seed": seed,
         "model_calls_per_sample": num_steps,
+        "block_length": L if block_length is None else block_length,
         "seconds": seconds,
         "word_validity": {"mean": validity, "stderr": validity_stderr},
         "entropy": char_entropy(samples),
@@ -143,6 +145,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --sampler: reverse steps, one model call each",
     )
     parser.add_argument("--seed", type=int, default=0, help="with --sampler: the sampling seed")
+    parser.add_argument(
+        "--block-length",
+        type=int,
+        default=None,
+        help="with a confidence --sampler: blocks of this length, filled left to right "
+        "(default: the whole sequence)",
+    )
     add_root_argument(parser)
     return parser
 
@@ -158,6 +167,9 @@ def config_from_argv(
             "--tag is required alongside --run-name, --checkpoint or --sampler, "
             "so results don't overwrite the base config's eval_results file"
         )
+
+    if args.block_length is not None and args.sampler is None:
+        parser.error("--block-length needs --sampler")
 
     config = load_text_config(args.config)
     if args.sampler is not None and not isinstance(config.objective, MDLMObjectiveConfig):
@@ -204,6 +216,7 @@ def main() -> None:
             args.num_steps,
             args.num_samples,
             args.seed,
+            args.block_length,
         )
 
     os.makedirs(os.path.dirname(paths.eval_results_path), exist_ok=True)
