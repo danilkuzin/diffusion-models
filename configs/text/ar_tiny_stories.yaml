@@ -1,0 +1,31 @@
+# The autoregressive baseline, not a diffusion model
+run_name: text_ar_tiny_stories
+data:
+  type: tiny_stories
+  batch_size: 64
+  seq_len: 256
+  num_val_chunks: 1024
+model:
+  type: text_dit
+  embed_dim: 384
+  depth: 6
+  heads: 6
+  mlp_ratio: 4.0
+  dropout: 0.0
+  time_cond: false
+objective:
+  type: ar
+train:
+  steps: 34122
+  lr: 1e-3
+  warmup_steps: 200
+  min_lr_frac: 0.1
+  weight_decay: 0.1
+  beta2: 0.99
+  grad_clip: 1.0
+  seed: 0
+eval:
+  every: 500
+  K: 1
+log:
+  ckpt_every: 2000

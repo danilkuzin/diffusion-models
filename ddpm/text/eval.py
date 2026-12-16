@@ -11,15 +11,18 @@ import torch
 from ddpm.paths import Paths, add_root_argument
 from ddpm.text import SamplerName, create_sampler
 from ddpm.text.config import MDLMObjectiveConfig, TextConfig, load_text_config
-from ddpm.text.data import Vocab, decode, download_tiny_shakespeare, encode_file, split, val_chunks
+from ddpm.text.data import BPEVocab, Vocab, load_data, val_chunks
 from ddpm.text.model import TextDiT
 from ddpm.text.objective import build_model, create_objective
+from ddpm.text.sample import AncestralSampler, ConfidenceSampler
 from ddpm.text.train import VAL_SEED, validation_loss
+
+TRAIN_TEXT_TOKENS = 10_000_000
 
 
 def words(text: str) -> list[str]:
     """Maximal runs of letters, lowercased."""
-    return re.findall(r"[a-z]+", text.lower())
+    return re.findall(r"[a-z]+", text.replace("<|endoftext|>", "\n").lower())
 
 
 def word_validity(samples: list[str], vocab_words: set[str]) -> tuple[float, float]:
@@ -37,31 +40,28 @@ def word_validity(samples: list[str], vocab_words: set[str]) -> tuple[float, flo
 
 
 def char_entropy(samples: list[str]) -> float:
-    """Unigram character entropy of all samples pooled, -sum_c p_c ln p_c, per character."""
-    counts = torch.tensor(list(Counter("".join(samples)).values()), dtype=torch.float64)
+    """Unigram character entropy of all samples pooled, -sum_c p_c ln p_c, per character;
+    <|endoftext|> counted as a newline."""
+    text = "".join(samples).replace("<|endoftext|>", "\n")
+    counts = torch.tensor(list(Counter(text).values()), dtype=torch.float64)
     p = counts / counts.sum()
     return -(p * p.log()).sum().item()
 
 
-def sample_metrics(
+def draw_samples(
     model: TextDiT,
-    voc: Vocab,
-    encoded_train: torch.Tensor,
-    encoded_val: torch.Tensor,
+    sampler: AncestralSampler | ConfidenceSampler,
+    voc: Vocab | BPEVocab,
     config: TextConfig,
-    sampler_name: SamplerName,
     num_steps: int,
     num_samples: int,
-    seed: int,
-    block_length: int | None,
-) -> dict[str, object]:
-    """num_samples samples in batches of config.data.batch_size -> their word validity and
-    entropy, beside num_samples val chunks' and the train text's."""
-    sampler = create_sampler(sampler_name, block_length)
-    generator = torch.Generator(device=config.device).manual_seed(seed)
+    generator: torch.Generator,
+) -> tuple[list[str], float]:
+    """num_samples samples from all masks, in batches of config.data.batch_size -> (the decoded
+    samples, the seconds spent sampling)."""
     B, L = config.data.batch_size, config.data.seq_len
-
     model.eval()
+
     batches = []
     if config.device.startswith("cuda"):
         torch.cuda.synchronize()
@@ -75,14 +75,37 @@ def sample_metrics(
     if config.device.startswith("cuda"):
         torch.cuda.synchronize()
     seconds = time.perf_counter() - start
-    samples = [decode(row, voc) for row in torch.cat(batches)]
+    samples = [voc.decode(row) for row in torch.cat(batches)]
+
+    return samples, seconds
+
+
+def sample_metrics(
+    model: TextDiT,
+    voc: Vocab | BPEVocab,
+    encoded_train: torch.Tensor,
+    encoded_val: torch.Tensor,
+    config: TextConfig,
+    sampler_name: SamplerName,
+    num_steps: int,
+    num_samples: int,
+    seed: int,
+    block_length: int | None,
+) -> dict[str, object]:
+    """num_samples samples -> their word validity and entropy, beside num_samples val chunks'
+    and the first TRAIN_TEXT_TOKENS train tokens'."""
+    sampler = create_sampler(sampler_name, block_length)
+    generator = torch.Generator(device=config.device).manual_seed(seed)
+    L = config.data.seq_len
+
+    samples, seconds = draw_samples(model, sampler, voc, config, num_steps, num_samples, generator)
 
     chunks = val_chunks(encoded_val, L)
     assert num_samples <= chunks.shape[0], f"{chunks.shape[0]} val chunks, {num_samples} asked"
     perm = torch.randperm(chunks.shape[0], generator=torch.Generator().manual_seed(seed))
-    val_texts = [decode(row, voc) for row in chunks[perm[:num_samples].to(chunks.device)]]
+    val_texts = [voc.decode(row) for row in chunks[perm[:num_samples].to(chunks.device)]]
 
-    train_text = decode(encoded_train, voc)
+    train_text = voc.decode(encoded_train[:TRAIN_TEXT_TOKENS])
     vocab_words = set(words(train_text))
     validity, validity_stderr = word_validity(samples, vocab_words)
     val_validity, val_validity_stderr = word_validity(val_texts, vocab_words)
@@ -184,11 +207,7 @@ def config_from_argv(
 def main() -> None:
     config, paths, args = config_from_argv()
 
-    in_path = download_tiny_shakespeare(paths.text_data_dir)
-    voc = Vocab()
-    voc.build(in_path)
-    encoded = encode_file(in_path, voc, config.device)
-    encoded_train, encoded_val = split(encoded, config.data.train_frac)
+    voc, encoded_train, encoded_val = load_data(config, paths)
 
     diffusion_model, step = load_model(config, paths, args.checkpoint, voc.size())
     objective = create_objective(config, voc.mask_id)

@@ -5,3 +5,4 @@ torchmetrics[image]
 matplotlib
 tensorboard
 Pillow
+tokenizers

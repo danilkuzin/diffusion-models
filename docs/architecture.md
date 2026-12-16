@@ -177,7 +177,7 @@ $$\frac{dv}{dt} = 2 f(t)\, v + g(t)^2$$
 - **Euler–Maruyama** on Eq. 6, from $t$ to $t - \Delta t$, scales $x$ by $1 - \Delta t\, (f + g^2 / v)$ and adds noise of variance $g^2 \Delta t$ (none on the last step).
 - **The probability-flow ODE** (Eq. 13) halves the score term and adds nothing: it scales $x$ by $1 - \Delta t\, (f + \tfrac12 g^2 / v)$.
 
-So the samples' std follows a recursion in closed form. Both samplers reach $s_d$ as the steps grow, but with few steps the ODE remains much closer: at 10 steps it ends at 0.85 of $s_d$, Euler–Maruyama at 0.53. The trained VP model orders them the same way ([README](../README.md#results)).
+So the samples' std follows a recursion in closed form. Both samplers reach $s_d$ as the steps grow, but with few steps the ODE remains much closer: at 10 steps it ends at 0.85 of $s_d$, Euler–Maruyama at 0.53. The trained VP model orders them the same way ([image results](image-results.md)).
 
 **Test.** Runs Euler–Maruyama (1000 and 10 steps), the ODE (100 and 10) and VE's Euler–Maruyama (1000 steps, from $\mathcal N(0, \sigma_\text{max}^2 I)$) with $\varepsilon^\star$, and checks the std at every call against the recursion: within sampling noise for the SDEs, to $10^{-3}$ for the ODE.
 
@@ -207,7 +207,7 @@ The exact flow keeps $x$'s std at $\sqrt{(1 - t)^2 + t^2 s_d^2}$; an Euler step 
 
 **Test.** Checks the std at every call against the product, that one step returns exactly 0, and that $N\,(1 - \text{std} / s_d)$ agrees at 10 and 100 steps within 10%.
 
-**Figure.** The std at each call as a fraction of the exact flow's. The trained model shows the same collapse: one step scores FID 392, near pure noise's 451 ([README](../README.md#results)).
+**Figure.** The std at each call as a fraction of the exact flow's. The trained model shows the same collapse: one step scores FID 392, near pure noise's 451 ([image results](image-results.md)).
 
 ![Euler with the exact velocity](figures/test_flow_euler_with_the_exact_velocity_tracks_the_marginals.png)
 

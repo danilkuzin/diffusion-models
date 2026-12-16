@@ -12,8 +12,10 @@ from ddpm.text.config import (
     TextConfig,
     load_text_config,
 )
-from ddpm.text.data import Vocab, decode, download_tiny_shakespeare, encode_file, split, val_chunks
+from ddpm.text.data import BPEVocab, Vocab, load_data, val_chunks
 from ddpm.text.eval import load_model
+from ddpm.text.model import TextDiT
+from ddpm.text.sample import AncestralSampler, ConfidenceSampler
 
 # name -> (span start, span end, whether everything after the span is hidden too)
 CASES = {
@@ -24,11 +26,78 @@ CASES = {
 WINDOW = (100, 156)  # the examples' context around the middle span
 
 
-def window(row: torch.Tensor, voc: Vocab, a: int, b: int) -> str:
+def window(row: torch.Tensor, voc: Vocab | BPEVocab, a: int, b: int) -> str:
     """(L,) long -> WINDOW decoded, the span [a, b) in brackets, newlines as a pilcrow."""
     lo, hi = WINDOW
-    text = f"{decode(row[lo:a], voc)}[{decode(row[a:b], voc)}]{decode(row[b:hi], voc)}"
+    text = f"{voc.decode(row[lo:a])}[{voc.decode(row[a:b])}]{voc.decode(row[b:hi])}"
     return text.replace("\n", "¶")
+
+
+def pick_chunks(
+    encoded: torch.Tensor, seq_len: int, num_chunks: int, generator: torch.Generator
+) -> torch.Tensor:
+    """num_chunks of the val chunks of encoded (n,), by a random permutation from generator
+    -> (num_chunks, seq_len) long."""
+    chunks = val_chunks(encoded, seq_len)
+    assert num_chunks <= chunks.shape[0], f"{chunks.shape[0]} val chunks, {num_chunks} asked"
+    idx = torch.randperm(chunks.shape[0], generator=generator)
+
+    return chunks[idx[:num_chunks].to(chunks.device)]
+
+
+def fill(
+    sampler: AncestralSampler | ConfidenceSampler,
+    model: TextDiT,
+    chunks: torch.Tensor,
+    a: int,
+    b: int,
+    end: int,
+    mask_id: int,
+    generator: torch.Generator,
+) -> tuple[torch.Tensor, torch.Tensor, int]:
+    """Masks [a, end) of chunks (n, L) and fills it, one step per mask -> (the filled chunks
+    (n, L) long, the token accuracy on [a, b) per chunk (n,), the number of steps)."""
+    z = chunks.clone()
+    z[:, a:end] = mask_id
+    M = int((z[0] == mask_id).sum())
+    with torch.no_grad():
+        # num_steps = M: the confidence samplers reveal one token per step, none in parallel
+        sample = sampler.sample(model, z, M, mask_id, generator)
+    acc = (sample[:, a:b] == chunks[:, a:b]).float().mean(dim=1)  # (num_chunks,)
+
+    return sample, acc, M
+
+
+def eval_cases(
+    chunks: torch.Tensor,
+    mask_id: int,
+    sampler: AncestralSampler | ConfidenceSampler,
+    model: TextDiT,
+    generator: torch.Generator,
+    num_chunks: int,
+    seq_len: int,
+) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor], dict[str, object]]:
+    """Every case in CASES, in order, on the same chunks -> per case name (the accuracies (n,),
+    the filled chunks (n, L), the case's JSON entry)."""
+    accs: dict[str, torch.Tensor] = {}
+    outs: dict[str, torch.Tensor] = {}
+    cases: dict[str, object] = {}
+    for name, (a, b, hide_right) in CASES.items():
+        sample, acc, M = fill(
+            sampler, model, chunks, a, b, (seq_len if hide_right else b), mask_id, generator
+        )
+        outs[name] = sample
+        accs[name] = acc
+        cases[name] = {
+            "span": [a, b],
+            "num_steps": M,
+            "accuracy": {
+                "mean": accs[name].mean().item(),
+                "stderr": accs[name].std().item() / num_chunks**0.5,
+            },
+        }
+
+    return accs, outs, cases
 
 
 def infill(
@@ -40,46 +109,25 @@ def infill(
     num_chunks: int,
     num_examples: int,
 ) -> None:
-    """Fills a 16-character span of num_chunks val chunks, with the text after it visible or
-    hidden, one character per step -> character accuracy on the span per case, and the gain from
+    """Fills a 16-token span of num_chunks val chunks, with the text after it visible or
+    hidden, one token per step -> token accuracy on the span per case, and the gain from
     the visible suffix, paired over chunks."""
-    in_path = download_tiny_shakespeare(paths.text_data_dir)
-    voc = Vocab()
-    voc.build(in_path)
 
-    assert voc.size() == 65, f"expected Tiny Shakespeare's 65 characters, got {voc.size()}"
+    voc, _, encoded_val = load_data(config, paths)
 
-    encoded = encode_file(in_path, voc, config.device)
-    _, encoded_val = split(encoded, config.data.train_frac)
-    chunks = val_chunks(encoded_val, config.data.seq_len)
-    assert num_chunks <= chunks.shape[0], f"{chunks.shape[0]} val chunks, {num_chunks} asked"
-    idx = torch.randperm(chunks.shape[0], generator=torch.Generator().manual_seed(seed))
-    chunks = chunks[idx[:num_chunks].to(chunks.device)]
+    chunks = pick_chunks(
+        encoded_val, config.data.seq_len, num_chunks, generator=torch.Generator().manual_seed(seed)
+    )
 
     model, step = load_model(config, paths, checkpoint, voc.size())
     model.eval()
 
     generator = torch.Generator(device=config.device).manual_seed(seed)
     sampler = create_sampler(sampler_name)
-    accs: dict[str, torch.Tensor] = {}
-    outs: dict[str, torch.Tensor] = {}
-    cases: dict[str, object] = {}
-    for name, (a, b, hide_right) in CASES.items():
-        z = chunks.clone()
-        z[:, a : (config.data.seq_len if hide_right else b)] = voc.mask_id
-        M = int((z[0] == voc.mask_id).sum())
-        with torch.no_grad():
-            # num_steps = M: the confidence samplers reveal one character per step, none in parallel
-            outs[name] = sampler.sample(model, z, M, voc.mask_id, generator)
-        accs[name] = (outs[name][:, a:b] == chunks[:, a:b]).float().mean(dim=1)  # (num_chunks,)
-        cases[name] = {
-            "span": [a, b],
-            "num_steps": M,
-            "accuracy": {
-                "mean": accs[name].mean().item(),
-                "stderr": accs[name].std().item() / num_chunks**0.5,
-            },
-        }
+
+    accs, outs, cases = eval_cases(
+        chunks, voc.mask_id, sampler, model, generator, num_chunks, config.data.seq_len
+    )
 
     # paired: both cases fill the same chunks
     gain = accs["middle_both"] - accs["middle_left"]

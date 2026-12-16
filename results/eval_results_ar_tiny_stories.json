@@ -1,0 +1,13 @@
+{
+  "run_name": "text_ar_tiny_stories",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "ar",
+  "K": 1,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 1.2908949851989746,
+    "stderr": 0.008707386441528797
+  }
+}

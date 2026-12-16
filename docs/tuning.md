@@ -2,7 +2,7 @@
 
 This page records how the baseline config was chosen, and how much one FID score varies. The baseline is a 770K-parameter UNet trained for 200 epochs (78K steps), about 2% of Ho et al.'s parameters and 10% of their training steps. It scores **FID 35.77 ± 0.33**; the difference from their 3.17 reflects model size and compute. Every number below comes from a recorded run.
 
-On the full protocol, the ladder below went from 70.51 (the corrected 16-channel config) to 45.90 (32 channels) to 35.78 (EMA and learning rate $10^{-3}$), and the selected configuration, retrained and scored over five seeds, reached 35.77 ± 0.33. The fixes made before the ladder are in the [appendix](#appendix-before-the-ladder).
+The fixes made before the ladder are in the [appendix](#appendix-before-the-ladder).
 
 ## Protocols
 
@@ -42,7 +42,7 @@ From 16 to 32 channels, time per epoch grows by 37% and proxy FID falls by 22%. 
 
 ## EMA
 
-Doubling the training length did not improve FID, but showed that the quality of raw weights varies from one checkpoint to the next. Both EMA runs were therefore scored on the raw and the EMA weights of the same checkpoints, so the weights are the only difference between rows (proxy FID):
+Both EMA runs, scored on the raw and the EMA weights of the same checkpoints (proxy FID):
 
 | Weights | Epoch 150 | Epoch 175 | Epoch 200 | Spread |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Doubling the training length did not improve FID, but showed that the quality of
 | Raw, lr $10^{-3}$ | 72.66 | 91.45 | 77.26 | 18.8 |
 
 - **EMA scores better at every checkpoint**, by 3.5 to 22.5 FID.
-- **EMA removes the variation between checkpoints:** the spread over three checkpoints falls from 11–19 FID to 0.3–1.2, so a single EMA checkpoint represents its run.
+- **EMA removes the variation between checkpoints,** so a single EMA checkpoint represents its run.
 - **With EMA, the higher learning rate is better.** On raw weights it has the widest spread, and the two learning rates cannot be separated.
 - **Training runs agree.** The final config, retrained from scratch, scored within 0.1–0.5 FID of the first run at the same checkpoints, and 35.88 against 35.78 on the full protocol at seed 0.
 
@@ -64,8 +64,6 @@ Doubling the training length did not improve FID, but showed that the quality of
 | Sampling, 20-batch protocol | std 0.87 | Five seeds, one checkpoint |
 | Sampling, full protocol | std 0.33 | Five seeds, the final checkpoint |
 | Training run to run, EMA weights | 0.1–0.5 | Two runs of the final config |
-
-Compare EMA weights, never one raw checkpoint against another. On the full protocol, a gap under about 0.7 FID is noise.
 
 ## Limitations and open questions
 

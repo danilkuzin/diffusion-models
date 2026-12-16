@@ -12,7 +12,7 @@ from ddpm.text.config import TextDiTModelConfig
 
 
 def build_token_embedding(V: int, D: int) -> nn.Embedding:
-    # V characters, plus mask_id = V
+    # V tokens, plus mask_id = V
     return nn.Embedding(V + 1, D)
 
 
@@ -24,7 +24,7 @@ def get_pos_embed(L: int, embed_dim: int) -> torch.Tensor:
 
 
 class TextDiT(nn.Module):
-    """DiT (Peebles & Xie 2023) over character tokens with patch size 1: bidirectional and
+    """DiT (Peebles & Xie 2023) over tokens with patch size 1: bidirectional and
     adaLN-conditioned on t for MDLM, causal and unconditioned for the AR baseline."""
 
     def __init__(

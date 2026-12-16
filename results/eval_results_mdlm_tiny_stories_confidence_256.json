@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_tiny_stories",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 2.118479013442993,
+    "stderr": 0.019336191937327385
+  },
+  "samples": {
+    "sampler": "confidence",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 256,
+    "seconds": 82.19348632499998,
+    "word_validity": {
+      "mean": 0.999776866683044,
+      "stderr": 0.00010899293843036989
+    },
+    "entropy": 3.066093946724393,
+    "examples": [
+      " side.\n\"Wow, look at the bench!\" Lily said. She pointed at the bench.\n\"Wow, this is so pretty. II like it!\" Tom said.\n\"OK, I will!\" Lily said.\n\"Yes, Tom!\" Tom said.\n\"Let's go first!\" Lily said.\n\"Let's go first!\" Tom said.\nThey reached the bench. They ran to the park. They saw a man sitting on a bench.\n\"Let's sit on the bench!\" Lily said.\n\"I want to sit on the bench!\" Tom said.\n\"Yes, please!\" Lily said.\n\"Yes, it is!\" Tom said.\n\"Yes, let's do it!\" Lily said.\nThey put the seat back to the bench. They took the seat and ran to the bench. They sat on the grass and sat on the grass. They forgot about the bench and slide. They had a fun day at the park.\n<|endoftext|>\nOnce upon a time, there was a little boy named Tim. Tim loved to play with his toys. One day, he found a big thing in the kitchen. It was big and shiny. Tim did not know what it was.\nTim asked his mom",
+      " They went to the park and saw a big slide. The park came to the slide and the swings. Tim and his mom were surprised. They laughed and played in the park.\nBut then, a big wind came. The wind blew and blew the swing away. Tim and his mom were sad. They had to go back to the park. They looked around, but they could not go back to the park.\nTim, his mom, and they went back to the park. Tim and his mom had fun at the park. The next day, Tim and his mom went to the park. They had a great day at the park. They had a great day at the park.\n<|endoftext|>\nOne day, a boy named Tim went to the park. He saw a big tree with many leaves. Tim wanted to climb the tree, but it was too high. He tried to climb the tree, but it was too high. Tim was sad.\nThen, a big bird came and saw Tim. The bird said, \"I can help you, Tim. You can climb the tree very high.\" Tim was happy. He climbed the tree and climbed up the tree.\nTim climbed the tree. He reached the top of the tree. He was very happy"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9994209426383855,
+        "stderr": 0.00020066451588503337
+      },
+      "val_entropy": 3.086142075541496,
+      "train_entropy": 3.083048536095457
+    }
+  }
+}

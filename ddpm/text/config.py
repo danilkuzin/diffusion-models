@@ -15,10 +15,11 @@ from pydantic import (
 
 class TextDataConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    type: Literal["shakespeare"] = "shakespeare"
+    type: Literal["shakespeare", "tiny_stories"] = "shakespeare"
     seq_len: PositiveInt = 256
     batch_size: PositiveInt = 64
     train_frac: NonNegativeFloat = 0.9
+    num_val_chunks: PositiveInt = 1024
 
 
 class TextDiTModelConfig(BaseModel):

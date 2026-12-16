@@ -41,7 +41,7 @@ FID has no absolute scale, and its bias depends on sample size, so the scale is 
 
 The first two rows are the floor: pairs of samples from one distribution. The test row uses fixed sets, so it does not depend on $n$. The last row is the ceiling.
 
-- **A perfect model would score about 3, not 0.** Its samples would be new draws from the data distribution, independent of the training set, like the test split. Two such samples differ only by finite-sample bias, which at the full protocol's sizes is 2.8–3.2 FID.
+- **A perfect model would score about 3, not 0.** Its samples would be new draws from the data distribution, like the test split, and differ from the training set only by finite-sample bias.
 - **35.77 lies far from both ends:** about 13 times the floor, and under a tenth of the way to the ceiling, the range where FID discriminates between models.
 - **Smaller samples raise the floor, not the ceiling.** At $n = 2{,}560$, two parts of the training set score 11.31, 8.5 FID above the full protocol's floor; the ceiling moves from 451 to 453. So scores from different budgets are never compared: one checkpoint scored 83.18 on the 20-batch protocol and 68.59 on the full one. `ddpm.image.compare`'s default also caps the real side at 2,560 images, which raises its floor further.
 
@@ -58,7 +58,7 @@ The same weights, scored at five sampling seeds:
 
 On the full protocol, a gap under about 0.7 FID ($2\sigma$) is not a result.
 
-Sampling is not the largest source of noise. Raw (non-EMA) checkpoints of one run differ by 3–19 FID, while the EMA weights of two independent training runs differ by 0.1–0.5 ([tuning](tuning.md#sources-of-noise)). On the full protocol, three checkpoints of the baseline span 9.33 FID on raw weights and 0.25 on EMA ([README](../README.md#results)). Compare EMA weights, or several checkpoints, never one raw checkpoint against another.
+Sampling is not the largest source of noise: raw (non-EMA) weights vary far more from one checkpoint to the next ([tuning](tuning.md#sources-of-noise)). Compare EMA weights, or several checkpoints, never one raw checkpoint against another.
 
 ## Sample preparation
 
@@ -67,9 +67,9 @@ Sampling is not the largest source of noise. Raw (non-EMA) checkpoints of one ru
 
 ## Memorisation check
 
-After FID and KID, `ddpm.image.eval` samples one more batch of 128 images and finds each sample's nearest training image by cosine similarity of ResNet18 features (ImageNet weights, the 512-d average-pooled layer). This extractor is smaller than FID's, so that the features of all 50,000 training images fit in memory. `scripts/precompute_features.py` builds this feature bank once, in dataset order, so each `nearest_idx` in the results JSON is a training-set index, and `nearest_sim` is its similarity.
+After FID and KID, `ddpm.image.eval` samples one more batch of 128 images and finds each sample's nearest training image by cosine similarity of ResNet18 features (ImageNet weights, the 512-d average-pooled layer). `scripts/precompute_features.py` builds this feature bank once, in dataset order, so each `nearest_idx` in the results JSON is a training-set index, and `nearest_sim` is its similarity.
 
-A similarity near 1 means the sample nearly reproduces a training image. The check covers 128 samples, has no threshold, and works in an ImageNet feature space, so it detects only gross memorisation. A sample shown next to `train[nearest_idx]` says more than the similarity does.
+A similarity near 1 means the sample nearly reproduces a training image. The check covers 128 samples, has no threshold, and works in an ImageNet feature space, so it detects only gross memorisation.
 
 ## Comparing runs
 
@@ -92,15 +92,12 @@ python -m ddpm.image.compare --root /data \
 
 Before calling a gap a result, check that both sides used the same protocol and EMA weights, and that the gap is above $2\sigma$ for that protocol.
 
-The README's DDIM rows are one such run, on the full protocol at seed 0 ([`results/compare_ddim.json`](../results/compare_ddim.json)). Its DDPM row reproduces the baseline's seed-0 score, 35.88. Its timings include Inception's fixed cost per batch, so the speed-ups are smaller than the step ratios: 13× for 20× fewer steps. The VP-SDE and flow rows are two more runs at seed 0, on their own checkpoints ([`results/compare_vpsde.json`](../results/compare_vpsde.json), [`results/compare_flow.json`](../results/compare_flow.json)); the VP run's DDPM row reproduces 35.88 again.
+### The image tables' runs
 
-The EMA, DiT and guidance runs ([`results/compare_ema.json`](../results/compare_ema.json), [`results/compare_dit.json`](../results/compare_dit.json), [`results/compare_cfg.json`](../results/compare_cfg.json)) ran on a second GPU, from the `v0.2.0` tag. Their UNet references, DDIM at 100 steps and DDPM, were scored on that GPU too ([`results/compare_published_check.json`](../results/compare_published_check.json)); the DiT table's UNet rows at 10 and 50 steps come from the DDIM run.
+One `ddpm.image.compare` run per table in [image results](image-results.md), each on the full protocol at seed 0. The VP run repeats the seed-0 DDPM row, which connects that table to the baseline. The last four run from a checkout of the `v0.2.0` tag.
 
-All of these rows take their noise level from the DDPM baseline's seed stds, 0.33 FID and 0.0003 KID; their own were not measured.
-
-### The README's runs
-
-One `ddpm.image.compare` run per results table, each on the full protocol at seed 0. The VP run's `ddpm` variant reproduces the seed-0 DDPM row, which connects that table to the baseline. The last four run from a checkout of the `v0.2.0` tag.
+<details>
+<summary>Commands</summary>
 
 ```bash
 # The seed-0 DDPM and DDIM rows
@@ -174,3 +171,5 @@ python -m ddpm.image.compare --root /data \
     --variant cfg_omega_5=configs/image/ddpm.yaml,run_name=ddpm_cfg,omega=5,sampler=ddim,eta=0.0,steps=100 \
     --num-fid-batches 100 --max-real-batches 391 --out compare_cfg.json
 ```
+
+</details>

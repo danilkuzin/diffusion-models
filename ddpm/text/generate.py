@@ -10,7 +10,7 @@ from ddpm.text.config import (
     TextConfig,
     load_text_config,
 )
-from ddpm.text.data import Vocab, decode, download_tiny_shakespeare, encode
+from ddpm.text.data import load_data
 from ddpm.text.eval import load_model
 
 
@@ -25,11 +25,7 @@ def generate(
     prompt: str | None,
     block_length: int | None,
 ) -> None:
-    in_path = download_tiny_shakespeare(paths.text_data_dir)
-    voc = Vocab()
-    voc.build(in_path)
-
-    assert voc.size() == 65, f"expected Tiny Shakespeare's 65 characters, got {voc.size()}"
+    voc, _, _ = load_data(config, paths)
 
     model, step = load_model(config, paths, checkpoint, voc.size())
     model.eval()
@@ -39,15 +35,13 @@ def generate(
         (num_samples, config.data.seq_len), voc.mask_id, dtype=torch.long, device=generator.device
     )
     if prompt is not None:
-        if len(prompt) >= config.data.seq_len:
+        ids = voc.encode(prompt, config.device)
+        if len(ids) >= config.data.seq_len:
             raise ValueError(
-                f"the prompt has {len(prompt)} characters; it must be shorter than "
+                f"the prompt has {len(ids)} tokens; it must be shorter than "
                 f"seq_len = {config.data.seq_len}"
             )
-        unknown = sorted(set(prompt) - set(voc.voc))
-        if unknown:
-            raise ValueError(f"characters not in the vocabulary: {unknown}")
-        z[:, : len(prompt)] = encode(prompt, voc, config.device)
+        z[:, : len(ids)] = ids
     sampler = create_sampler(sampler_name, block_length)
     with torch.no_grad():
         generated = sampler.sample(
@@ -59,7 +53,7 @@ def generate(
         )
     for i in range(generated.shape[0]):
         print(f"--- sample {i} ({sampler_name}, num_steps={num_steps}, step {step}) ---")
-        print(decode(generated[i], voc))
+        print(voc.decode(generated[i]))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -85,7 +79,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--prompt",
         default=None,
         type=str,
-        help="text fixed at the start of every sample; in bash, $'...' for newlines",
+        help="text fixed at the start of every sample, ending on a whole word with no trailing "
+        "space (BPE: a lone space is a rare token); in bash, $'...' for newlines",
     )
     parser.add_argument(
         "--block-length",

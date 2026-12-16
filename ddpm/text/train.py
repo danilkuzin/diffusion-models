@@ -15,11 +15,8 @@ from ddpm.text.config import (
     load_text_config,
 )
 from ddpm.text.data import (
-    Vocab,
-    download_tiny_shakespeare,
-    encode_file,
+    load_data,
     sample_batch,
-    split,
     val_chunks,
 )
 from ddpm.text.model import TextDiT
@@ -71,7 +68,7 @@ def build_optimizer(model: TextDiT, config: TextConfig) -> torch.optim.Optimizer
 
 
 def unigram_entropy(encoded: torch.Tensor, voc_size: int) -> float:
-    """Entropy of the character frequencies, per character: the loss of a model that ignores
+    """Entropy of the token frequencies, per token: the loss of a model that ignores
     context, for the NELBO too, since (1/t) * tL * H / L = H."""
     counts = torch.bincount(encoded.cpu(), minlength=voc_size).float()
     p = counts / counts.sum()
@@ -88,7 +85,7 @@ def bucket_means(loss_sum: torch.Tensor, loss_count: torch.Tensor) -> str:
 def validation_loss(
     model: TextDiT, objective: Objective, encoded_val: torch.Tensor, config: TextConfig
 ) -> tuple[float, float]:
-    """Val NELBO (MDLM) / NLL (the AR baseline) per character over every val chunk, K draws each,
+    """Val NELBO (MDLM) / NLL (the AR baseline) per token over every val chunk, K draws each,
     the same draws on every call -> (mean, stderr over chunks)."""
 
     generator = torch.Generator(device=encoded_val.device).manual_seed(VAL_SEED)
@@ -181,6 +178,7 @@ class TextDiffusionTrainer:
         )
         self.objective = objective
         self.best_val_loss = math.inf
+        self.is_mdlm = isinstance(config.objective, MDLMObjectiveConfig)
 
     def train_step(self) -> dict[str, Any]:
         self.model.train()
@@ -227,6 +225,58 @@ class TextDiffusionTrainer:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         torch.save(checkpoint, path)
 
+    def log_step(self, stats: dict[str, Any], lr: float, done: int) -> None:
+        """One step's TensorBoard scalars."""
+        self.writer.add_scalar("train/loss", stats["loss"], done)
+        self.writer.add_scalar("train/grad_norm", stats["grad_norm"], done)
+        self.writer.add_scalar("train/lr", lr, done)
+        if self.is_mdlm:
+            self.writer.add_scalar("train/masked_ce", stats["masked_ce"], done)
+
+    def print_progress(
+        self,
+        stats: dict[str, Any],
+        lr: float,
+        done: int,
+        tokens_per_step: int,
+        loss_sum: torch.Tensor,
+        loss_count: torch.Tensor,
+        tic: float,
+    ) -> None:
+        """The progress line since tic and, for MDLM, the mean loss per tenth of t; then empties
+        the buckets (NUM_LOSS_BUCKETS,)."""
+        tokens_per_s = PRINT_EVERY * tokens_per_step / (time.perf_counter() - tic)
+        self.writer.add_scalar("train/tokens_per_s", tokens_per_s, done)
+        line = (
+            f"step {done} loss {stats['loss'].item():.4f} lr {lr:.2e} "
+            f"grad_norm {stats['grad_norm'].item():.3f} "
+            f"tokens/s {tokens_per_s:.0f}"
+        )
+        if self.is_mdlm:
+            line += f" masked_ce {stats['masked_ce'].item():.4f}"
+        print(line)
+        if self.is_mdlm:
+            # Low-t buckets (few masks, lots of context) must sit well below high-t ones.
+            # A flat row means the model is not using its context.
+            means = loss_sum / loss_count.clamp(min=1)
+            print(f"  t-buckets 0.0-1.0: {bucket_means(loss_sum, loss_count)}")
+            for i, m in enumerate(means.tolist()):
+                self.writer.add_scalar(f"train/loss_bucket_{i}", m, done)
+            loss_sum.zero_()
+            loss_count.zero_()
+
+    def validate(self, done: int) -> None:
+        """The val loss, logged; `best.pt` when it is the lowest so far."""
+        val_loss, val_stderr = validation_loss(
+            self.model, self.objective, self.encoded_val, self.config
+        )
+        print(f"step {done} val/loss {val_loss:.4f} val/stderr {val_stderr:.4f}")
+        self.writer.add_scalar("val/loss", val_loss, done)
+        self.writer.add_scalar("val/stderr", val_stderr, done)
+        if val_loss < self.best_val_loss:
+            self.best_val_loss = val_loss
+            self.save_checkpoint(f"{self.paths.weights_dir}/best.pt", done)
+
     def train(self) -> None:
         start = 0
         if self.resume:
@@ -235,7 +285,6 @@ class TextDiffusionTrainer:
                 print(f"resumed from {latest[0]} at step {start}")
 
         tokens_per_step = self.config.data.batch_size * self.config.data.seq_len
-        is_mdlm = isinstance(self.config.objective, MDLMObjectiveConfig)
         loss_sum = torch.zeros(NUM_LOSS_BUCKETS, device=self.config.device)
         loss_count = torch.zeros(NUM_LOSS_BUCKETS, device=self.config.device)
 
@@ -247,50 +296,19 @@ class TextDiffusionTrainer:
             stats = self.train_step()
 
             done = step + 1
-            self.writer.add_scalar("train/loss", stats["loss"], done)
-            self.writer.add_scalar("train/grad_norm", stats["grad_norm"], done)
-            self.writer.add_scalar("train/lr", lr, done)
-            if is_mdlm:
-                self.writer.add_scalar("train/masked_ce", stats["masked_ce"], done)
+            self.log_step(stats, lr, done)
 
-            if is_mdlm:
+            if self.is_mdlm:
                 bucket = (stats["t"] * NUM_LOSS_BUCKETS).long().clamp(max=NUM_LOSS_BUCKETS - 1)
                 per_seq = stats["loss_per_seq"].detach()
                 loss_sum.index_add_(0, bucket, per_seq)
                 loss_count.index_add_(0, bucket, torch.ones_like(per_seq))
 
             if done % PRINT_EVERY == 0:
-                tokens_per_s = PRINT_EVERY * tokens_per_step / (time.perf_counter() - tic)
-                self.writer.add_scalar("train/tokens_per_s", tokens_per_s, done)
-                line = (
-                    f"step {done} loss {stats['loss'].item():.4f} lr {lr:.2e} "
-                    f"grad_norm {stats['grad_norm'].item():.3f} "
-                    f"tokens/s {tokens_per_s:.0f}"
-                )
-                if is_mdlm:
-                    line += f" masked_ce {stats['masked_ce'].item():.4f}"
-                print(line)
-                if is_mdlm:
-                    # Low-t buckets (few masks, lots of context) must sit well below high-t ones.
-                    # A flat row means the model is not using its context.
-                    means = loss_sum / loss_count.clamp(min=1)
-                    print(f"  t-buckets 0.0-1.0: {bucket_means(loss_sum, loss_count)}")
-                    for i, m in enumerate(means.tolist()):
-                        self.writer.add_scalar(f"train/loss_bucket_{i}", m, done)
-                    loss_sum.zero_()
-                    loss_count.zero_()
+                self.print_progress(stats, lr, done, tokens_per_step, loss_sum, loss_count, tic)
                 tic = time.perf_counter()
             if done % self.config.eval.every == 0 or done == self.config.train.steps:
-                val_loss, val_stderr = validation_loss(
-                    self.model, self.objective, self.encoded_val, self.config
-                )
-                print(f"step {done} val/loss {val_loss:.4f} val/stderr {val_stderr:.4f}")
-                self.writer.add_scalar("val/loss", val_loss, done)
-                self.writer.add_scalar("val/stderr", val_stderr, done)
-                if val_loss < self.best_val_loss:
-                    self.best_val_loss = val_loss
-                    self.save_checkpoint(f"{self.paths.weights_dir}/best.pt", done)
-
+                self.validate(done)
                 tic = time.perf_counter()
             if done % self.config.log.ckpt_every == 0 or done == self.config.train.steps:
                 self.save_checkpoint(f"{self.paths.weights_dir}/weights_{done}.pt", done)
@@ -376,14 +394,10 @@ def config_from_argv(argv: list[str] | None = None) -> tuple[TextConfig, Paths, 
 
 def main() -> None:
     config, paths, resume = config_from_argv()
+    voc, encoded_train, encoded_val = load_data(config, paths)
 
-    in_path = download_tiny_shakespeare(paths.text_data_dir)
-    voc = Vocab()
-    voc.build(in_path)
-    encoded = encode_file(in_path, voc, config.device)
-    encoded_train, encoded_val = split(encoded, config.data.train_frac)
     print(
-        f"V={voc.size()} train={encoded_train.numel()} val={encoded_val.numel()} chars; "
+        f"V={voc.size()} train={encoded_train.numel()} val={encoded_val.numel()} tokens; "
         f"unigram floor {unigram_entropy(encoded_train, voc.size()):.3f} "
         f"(uniform {math.log(voc.size()):.3f})"
     )

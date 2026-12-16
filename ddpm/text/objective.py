@@ -15,7 +15,7 @@ class Objective(ABC):
         self, x: torch.Tensor, generator: torch.Generator, model: TextDiT
     ) -> dict[str, Any]:
         """x: (B, L) long -> {"loss": a scalar to backpropagate, "loss_per_seq": (B,) loss per
-        character, whose mean is "loss"; plus objective-specific stats}."""
+        token, whose mean is "loss"; plus objective-specific stats}."""
         pass
 
 
@@ -44,7 +44,7 @@ class MDLMObjective(Objective):
 
 
 class ARObjective(Objective):
-    """The AR baseline, not a diffusion model: the exact next-character NLL, a reference for
+    """The AR baseline, not a diffusion model: the exact next-token NLL, a reference for
     MDLM's bound. It has no sampler."""
 
     def loss_stats(

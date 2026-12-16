@@ -1,0 +1,39 @@
+{
+  "run_name": "text_mdlm_tiny_stories",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 2.118479013442993,
+    "stderr": 0.019336191937327385
+  },
+  "samples": {
+    "sampler": "ancestral",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 256,
+    "seconds": 82.29721661300005,
+    "word_validity": {
+      "mean": 0.983087979243546,
+      "stderr": 0.0009665269247626421
+    },
+    "entropy": 3.090460873893523,
+    "examples": [
+      " are.\n<|endoftext|>\n\nOnce upon a time, there was an old lady named Sally lived in the school. She loved her names of the school and there was classroom. She had no friends to play together.\nOne day, Sally asked Fred. \"What do you know I can't share my class?\" Fred felt guilty and wanted to play a game too. He thought hard, but Sally still said \"Ein weak\" same.\nSally was very happy because she was able to fit the other teams. They laughed until Fluffy was shining and counting too. They both had fun with Ting-z-RSorry like Sam. Sam thought this was fun! They could play count, wally, and laugh more. They laughed all played. But then, they heard a sour crashed down. Sally had an idea too. She said, \"I can join you for my game! We all play with the elephant, the smart boy!\" So, the kids,ated always their fun game and were happy, and they were never asleep.\n<|endoftext|>\nOnce upon a time, there was a big wind in a wide park. Breeze had many ant friends to poke. The ants were kind and little ants. They were counting,",
+      " new friend. The frog and birds flew up in their tree. And they were comfortable singing injur. And all of them both loved to hop and play along long.\n<|endoftext|>\n\nOnce there was a beautiful barrel. It was three years old and smelled so beautiful. He was so comfortable to sit and look at something he liked to he could be home when he turned off the barrel and lay down for big naps. He always knew that day he would grow in a interesting bridge.\n<|endoftext|>\nOne day, a little girl named Mia went the park with her mom. He found a small place for a fork to wipe with her mom.\nMia asked her, \"Where is this, Mommy? She found your rice!\" Sue said \"This is a big spoon!\" Mia was so happy and told her mom all about it.\nFinally, they finished the rice and it ate all the rice more. It was about just like the sunhive, but not so tired anymore, but he had said: \"Be nice, like a rainbow!\" Mia and Sue were happy and continued their adventure, laughing and smiling.\n<|endoftext|>\nOne day a little boy named Tim set went to the park. He loved to play with them. He turns was good"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9994209426383855,
+        "stderr": 0.00020066451588503337
+      },
+      "val_entropy": 3.086142075541496,
+      "train_entropy": 3.083048536095457
+    }
+  }
+}
