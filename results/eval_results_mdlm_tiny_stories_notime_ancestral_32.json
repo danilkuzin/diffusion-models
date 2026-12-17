@@ -1,0 +1,43 @@
+{
+  "run_name": "text_mdlm_tiny_stories_notime",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 2.0901410579681396,
+    "stderr": 0.019136998802423477
+  },
+  "val_loss_by_count": {
+    "mean": 2.0938901901245117,
+    "stderr": 0.01896008662879467
+  },
+  "samples": {
+    "sampler": "ancestral",
+    "num_steps": 32,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 32,
+    "block_length": 256,
+    "seconds": 10.235820269999977,
+    "word_validity": {
+      "mean": 0.9786021422313786,
+      "stderr": 0.0010254362564722584
+    },
+    "entropy": 3.06959165454697,
+    "examples": [
+      " on!\n<|endoftext|>\n\nOnce there was wealthy lady who lived in a house and they both hats. Every day she wanted to learn how they were and were also liked to try different things she were not doing something fun.\nOne day day, her parents asked Llea for help. She told her cars that the way had made her a mistake. if they didn't say Mary away. but Lily could not do trembling the same time. She was so generous, she didn't want to mind. She wore a white hat and she could not sees the biggest soldier. But she tried hard on his own.\n\"Jake today, she didn't answer. It said. The fastestfully was all the white toys! There was so many little sister'sses. \n\"Alea, do you want to try? I just like her,\" he said, just shook her heads. to explain \"Come on, it'll be's too, but you must bendaid before.\" \nLleaa smiled and knew she wanted to do the things she wanted to be bossy. So she quickly grabbed her white hat and kept having a few moments, but it wouldn't't.\nLily hugged her tight andight to",
+      " went to the living room. They picked up the car together. They were very happy.\nLily and Tom thanked each right. They each got the car back. They put it a hug.\nThey help staying, you are a good friend.\" Tom said.\nThey helped to do the same. They learned that the people liked each other was boring. Their mom was a copet ambulance to stoper. They never has a bath and saycel, no helped being hot.\n<|endoftext|>\n\nOne day, a little dog named Spot was very sad. Spot liked to playel cars and make a mess all by himself. One friend had a little boy named Tim. Spot had a toy named Max. She said to Tim, say Spot, \"I have a very great player! You can join them!\" said Fluffy. Tim was happy to play with Fluffy, and Fluffy were safe as they could.\nOn their r, while, Tim went to Tim brought Mom. Weather was Spot's. They started to walk, ready. They both walked and walked, laughing, but Tim finished cleaning the mess. They went to have a cozy sleeping. Tim was tired, but Lucy and Max had a good time. They laughed and took turns, Spot"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9994169531985301,
+        "stderr": 0.0002020402179433886
+      },
+      "val_entropy": 3.0634054081334323,
+      "train_entropy": 3.0613080459251356
+    }
+  }
+}

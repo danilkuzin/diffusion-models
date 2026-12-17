@@ -1,0 +1,43 @@
+{
+  "run_name": "text_mdlm_tiny_stories",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 2.118479013442993,
+    "stderr": 0.019336191937327385
+  },
+  "val_loss_by_count": {
+    "mean": 2.1238956451416016,
+    "stderr": 0.019125550985336304
+  },
+  "samples": {
+    "sampler": "ancestral",
+    "num_steps": 32,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 32,
+    "block_length": 256,
+    "seconds": 10.46770806500001,
+    "word_validity": {
+      "mean": 0.9783302499185382,
+      "stderr": 0.0012456901418951437
+    },
+    "entropy": 3.0696003369439318,
+    "examples": [
+      " yoga.\"\n<|endoftext|>\n\nOnce there was Tim and Mary lived on an adventure. They both hats and sticks. They liked to learn yoga together.\nThey were scared to try. As they were laughing when something fun happened. Tim pulled out cre shrher from Ligzaging. There were black cars - black, which made the Uigz if they didn't yet Mary said.\nHisU started to trembt the same dog, when Tim's friend, came over Sunma. I wore a white card and you'll not be the biggest dog. Sigely he made his brazagag so that today, Tim didn't know that the pig was the samefully a zalligza, was huge and moving in its size. \n\"Can I show your dog?\" said Tim. \n\"Me too,\" said Zared, to jump past it. to van \"Come on until it hurts and mine!\"\nBut Zigzaaid looked so confused and cried. Zo felt embarrassed that he wanted to help the kitten hop over to be bossy. So, he stepped towards the fit hat, and finally followed the kitten, the kitten wouldn wouldn't.\nZo felt warm andight to",
+      " went to the tree.\" So they picked up the oak tree. They worked together. They found something shiny. The tree right to be together. The car was grateful and put it a hug.\nThey said, \", you are a good friend in The tree and the tree helped people find the birds. They knew that the animals liked each other! Now, they could have a new home and to stopgu them. The car grew down and theIelcome can everyone for us too!\"\n<|endoftext|>\nOnce, a little dog named Spot was very sad. Spot drove his truckel cars and trucks for his truck with them. One cat had a little girl named Fluffy. She had a toy named Max. She had a big, red car. Tim said, \"HiHi, Spot! You play with your car!\" Fluffy was surprised but happy to play with Fluffy, and Fluffy played in Sue's room.\nOnued to the room, Tim urged Tim brought Fluffy to ran over and Fluffy's. They started to play, ready, they both laughed and walked down the street. Tim cars started to go.\nWhen Fluffy and Fluffy were sleeping, Fluffy was tired, but Lucy and Max came up with Fluffy. They took out a big red car"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9994169531985301,
+        "stderr": 0.0002020402179433886
+      },
+      "val_entropy": 3.0634054081334323,
+      "train_entropy": 3.0613080459251356
+    }
+  }
+}

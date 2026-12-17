@@ -6,7 +6,7 @@ import torch
 from ddpm.text.config import ARObjectiveConfig, MDLMObjectiveConfig, TextConfig
 from ddpm.text.loss import ar_loss, mdlm_loss
 from ddpm.text.model import TextDiT
-from ddpm.text.schedule import mask, sample_t
+from ddpm.text.schedule import mask, mask_exactly, sample_num_masked, sample_t
 
 
 class Objective(ABC):
@@ -40,6 +40,31 @@ class MDLMObjective(Objective):
             "t": t,
             # without the 1/t weight, so the small-t noise in "loss" doesn't reach it
             "masked_ce": bert_style_mean,
+        }
+
+
+class MDLMCountObjective(Objective):
+    """MDLM's NELBO, estimated by the number of masked tokens instead of the time (Nie et al. 2025,
+    Eq. 14; Zheng et al. 2024, Eq. 7). For evaluation; training uses MDLMObjective."""
+
+    def __init__(self, mask_id: int) -> None:
+        self.mask_id = mask_id
+
+    def loss_stats(
+        self, x: torch.Tensor, generator: torch.Generator, model: TextDiT
+    ) -> dict[str, Any]:
+        B, L = x.shape
+        num_masked = sample_num_masked(B, L, generator)
+        z, is_masked = mask_exactly(x, num_masked, self.mask_id, generator)
+        t = num_masked / L  # the masked fraction, so mdlm_loss's weight 1/t is Eq. 14's L/l
+
+        logits = model(z, t)
+        loss, nelbo_s, _ = mdlm_loss(logits, x, is_masked, t)
+
+        return {
+            "loss": loss,
+            "loss_per_seq": nelbo_s / L,
+            "t": t,
         }
 
 

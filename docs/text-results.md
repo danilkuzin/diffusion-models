@@ -112,6 +112,8 @@ The AR baseline is ahead by 0.83 per token. Three differences qualify the gap:
 - **Compute.** Both models see one epoch. Nie et al. (2024) report that a masked diffusion model needs about 16 times the compute of an AR model to reach a comparable validation loss.
 - **Learning rate.** MDLM uses 3e-4, the better of [two values tried](text.md#the-unigram-plateau); the AR baseline uses 1e-3, the only one tried.
 
+**Without the time input**, [`configs/text/mdlm_tiny_stories_notime.yaml`](../configs/text/mdlm_tiny_stories_notime.yaml), and otherwise the same recipe, MDLM performs similarly: in validation loss, and in word validity and entropy of ancestral samples at 256 and 32 steps ([`eval_results_mdlm_tiny_stories_notime_ancestral_<steps>.json`](../results/)).
+
 ### Samplers
 
 256 samples of 256 steps from `best.pt`, seed 0 ([ancestral](../results/eval_results_mdlm_tiny_stories_ancestral_256.json), [confidence](../results/eval_results_mdlm_tiny_stories_confidence_256.json)):
@@ -168,6 +170,10 @@ python -m ddpm.text.train -c configs/text/mdlm_tiny_stories.yaml --root /data
 python -m ddpm.text.eval -c configs/text/mdlm_tiny_stories.yaml --root /data
 python -m ddpm.text.train -c configs/text/ar_tiny_stories.yaml --root /data
 python -m ddpm.text.eval -c configs/text/ar_tiny_stories.yaml --root /data
+
+# MDLM without the time input; also --num-steps 32 --tag ancestral_32, for both configs
+python -m ddpm.text.train -c configs/text/mdlm_tiny_stories_notime.yaml --root /data
+python -m ddpm.text.eval -c configs/text/mdlm_tiny_stories_notime.yaml --root /data --sampler ancestral --num-steps 256 --tag ancestral_256
 
 # The TinyStories samplers table, and a prompt
 python -m ddpm.text.eval -c configs/text/mdlm_tiny_stories.yaml --root /data --sampler ancestral --num-steps 256 --tag ancestral_256

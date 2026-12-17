@@ -1,0 +1,43 @@
+{
+  "run_name": "text_mdlm_tiny_stories_notime",
+  "checkpoint": "best",
+  "step": 34122,
+  "objective": "mdlm",
+  "K": 8,
+  "seed": 0,
+  "n_chunks": 1024,
+  "val_loss": {
+    "mean": 2.0901410579681396,
+    "stderr": 0.019136998802423477
+  },
+  "val_loss_by_count": {
+    "mean": 2.0938901901245117,
+    "stderr": 0.01896008662879467
+  },
+  "samples": {
+    "sampler": "ancestral",
+    "num_steps": 256,
+    "num_samples": 256,
+    "seed": 0,
+    "model_calls_per_sample": 256,
+    "block_length": 256,
+    "seconds": 79.98645410200001,
+    "word_validity": {
+      "mean": 0.9834402567069809,
+      "stderr": 0.000877691539331537
+    },
+    "entropy": 3.072950465788751,
+    "examples": [
+      " are good.\n<|endoftext|>\nOnce upon a time, there was an old bird named Sally. Fred had a problem. He sat on top of the tree and it was very hard. She asked her friends to play together in the garden.\nLily saw Fred and said, \"Hi, clever can you be my friend?\" Fred nodded and said, \"Yes, I will help!\" Lily nodded, but she learned, \"En weak\" same speaks is not good, but he was able to call his name. Sam. They laughed the sun was shining.\nLater, the snack had a new friend named Sam. She was not like Sam. Sam had a friend, Sam the cat named.\n\"Sam, come and play with me!\" Lily's friend called the cat meant. They played together all day.nd.\n<|endoftext|>\nOnce upon a time, there was a big portort. The building had a special violin that could sit with all the friends of the kids. They always said they would man pretty things, and laughing at.\nOne day, a little girl named Lily to the beach. She saw the big port. Sue remembered she had an necklace on to her. \"My name is Lily, Mr. Rhello,",
+      " The bird thanked the frog and birds and left the land away. Now they had some singing, pur and firework all of his friends. Tom was happy and eager,.\nHe went back home and found a big barrel. But he found a barrel that smelled something amazing. He poked the oil, and there was something he liked, he found lots of rice! He was so happy and cl working until the noise went. He thanked the frog and gave him a snack from the bridge.\n<|endoftext|>\nOne day, a little girl named Mia went outside to play and play. He found a small rice for people. Mia wanted to show her mom.\nMia asked her, \"Where left this tree together? She found some rice!\" Sue said and wondered as a big spoon!\" Mia was so happy to see her mom. She said, \"Here, you took the rice!\" They ate all the rice more, and had fun looking at the tree together.\nAfter many rice later andSoon, he saw one. He felt happy. He had the rice with his mom. He had left it in the pot and smiled.\n<|endoftext|>\nOnce upon a time, there was a beautiful bird named Bobo. Bobo loved to play with yarn. But outside was shining"
+    ],
+    "reference": {
+      "val_word_validity": {
+        "mean": 0.9994169531985301,
+        "stderr": 0.0002020402179433886
+      },
+      "val_entropy": 3.0634054081334323,
+      "train_entropy": 3.0613080459251356
+    }
+  }
+}

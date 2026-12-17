@@ -20,6 +20,8 @@ Checkpoints do not store the vocabulary. Tiny Shakespeare's is rebuilt from the 
 
 The network $x_\theta(z_t, t)$ maps a partly masked sequence $z_t$, of shape $(B, L)$, and a time $t$, of shape $(B,)$ and in $[t_\text{min}, 1]$, to logits for the clean tokens, of shape $(B, L, V)$. [MASK] is an extra token id, $V$. The AR baseline is the same network with a causal attention mask and no time input.
 
+The time input is optional: the best prediction depends only on the visible tokens (Ou et al. 2024; Zheng et al. 2024). [`mdlm_tiny_stories_notime.yaml`](../configs/text/mdlm_tiny_stories_notime.yaml) trains the same network without it, as in LLaDA (Nie et al. 2025).
+
 It is a DiT (Peebles & Xie 2023), the same for both datasets:
 
 | | |
@@ -28,7 +30,7 @@ It is a DiT (Peebles & Xie 2023), the same for both datasets:
 | Context | 256 tokens |
 | Width, depth, heads | 384, 6, 6 |
 | Attention | Bidirectional for MDLM, causal for AR |
-| Conditioning | adaLN on Fourier features of $t$ (Tancik et al. 2020) |
+| Conditioning | adaLN on Fourier features of $t$ (Tancik et al. 2020); without the time input, learned constants |
 
 The size follows nanoGPT's character-level Shakespeare model. The one deviation from DiT: the gates start at 0.5 rather than 0 ([below](#the-unigram-plateau)).
 
@@ -47,6 +49,19 @@ to a draw from $x_\theta$, and otherwise stays masked.
 Training minimises the continuous-time NELBO under the SUBS parameterisation (Sahoo et al. 2024), whose weight is $-\alpha_t' / (1 - \alpha_t) = 1/t$:
 
 $$\mathcal L(x) = \frac1L\, \mathbb E_{t \sim U(0, 1]}\, \mathbb E_{z_t \sim q(\cdot \mid x)} \left[\frac1t \sum_{\ell:\ z_t^\ell = \text{mask}} -\log x_\theta^\ell(x^\ell)\right] \;\ge\; -\frac1L \log p_\theta(x).$$
+
+The bound can also be estimated by the number of masked tokens $n$ instead of the time (Nie et al. 2025, Eq. 14; Zheng et al. 2024, Proposition 3.1). The sum over the masked positions is the same; the differences are:
+
+| | By time | By count |
+|---|---|---|
+| Drawn per sequence | $t$, uniform on $(0, 1]$ | $n$, uniform on $1, \dots, L$ |
+| Masked | Each token with probability $t$ | Exactly $n$ tokens, chosen uniformly |
+| Weight | $1/t$ | $L/n$ |
+| Time given to the network | $t$ | $n/L$ |
+| Used in | Training and evaluation | Evaluation |
+| Code | `MDLMObjective` | `MDLMCountObjective` |
+
+Without the time input, both have the same expected value.
 
 The AR baseline minimises the exact next-token NLL:
 
@@ -101,7 +116,7 @@ Starting the gates at 1 instead, at a learning rate of 1e-3, did not help: the l
 
 ## Evaluation
 
-**Validation loss.** `ddpm.text.eval` computes the NELBO per token on the whole validation set, averaged over 8 draws of the masking noise, ± its standard error over sequences. The noise is fixed, so every checkpoint is scored on the same draws. MDLM's value is an upper bound on its NLL; the AR baseline's is exact, over the $L - 1$ tokens that have a predecessor.
+**Validation loss.** `ddpm.text.eval` computes the NELBO per token on the whole validation set, averaged over 8 draws of the masking noise, ± its standard error over sequences. The noise is fixed, so every checkpoint is scored on the same draws. MDLM's value is an upper bound on its NLL; the AR baseline's is exact, over the $L - 1$ tokens that have a predecessor. For MDLM it writes both estimates, [by time and by count](#forward-process-and-loss), as `val_loss` and `val_loss_by_count`; the tables report the first.
 
 **Samples** (`--sampler`). Both metrics are computed on the decoded text, and `<|endoftext|>` counts as a line break:
 

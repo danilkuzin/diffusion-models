@@ -13,7 +13,7 @@ from ddpm.text import SamplerName, create_sampler
 from ddpm.text.config import MDLMObjectiveConfig, TextConfig, load_text_config
 from ddpm.text.data import BPEVocab, Vocab, load_data, val_chunks
 from ddpm.text.model import TextDiT
-from ddpm.text.objective import build_model, create_objective
+from ddpm.text.objective import MDLMCountObjective, build_model, create_objective
 from ddpm.text.sample import AncestralSampler, ConfidenceSampler
 from ddpm.text.train import VAL_SEED, validation_loss
 
@@ -213,6 +213,7 @@ def main() -> None:
     objective = create_objective(config, voc.mask_id)
 
     val_loss, val_stderr = validation_loss(diffusion_model, objective, encoded_val, config)
+    print(f"val_loss {val_loss:.4f} ± {val_stderr:.4f}")
 
     results: dict[str, object] = {
         "run_name": config.run_name,
@@ -224,6 +225,13 @@ def main() -> None:
         "n_chunks": val_chunks(encoded_val, config.data.seq_len).shape[0],
         "val_loss": {"mean": val_loss, "stderr": val_stderr},
     }
+    if isinstance(config.objective, MDLMObjectiveConfig):
+        objective_by_count = MDLMCountObjective(voc.mask_id)
+        val_loss_by_count, val_stderr_by_count = validation_loss(
+            diffusion_model, objective_by_count, encoded_val, config
+        )
+        results["val_loss_by_count"] = {"mean": val_loss_by_count, "stderr": val_stderr_by_count}
+        print(f"val_loss_by_count {val_loss_by_count:.4f} ± {val_stderr_by_count:.4f}")
     if args.sampler is not None:
         results["samples"] = sample_metrics(
             diffusion_model,
@@ -241,7 +249,6 @@ def main() -> None:
     os.makedirs(os.path.dirname(paths.eval_results_path), exist_ok=True)
     with open(paths.eval_results_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"val_loss {val_loss:.4f} ± {val_stderr:.4f}")
     if args.sampler is not None:
         print(json.dumps(results["samples"], indent=2))
     print(f"wrote {paths.eval_results_path}")

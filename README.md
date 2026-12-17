@@ -24,7 +24,7 @@ The model has 770K parameters, about 2% of Ho et al.'s 35.7M, so that it trains 
 
 **Text**, on Tiny Shakespeare (characters) and TinyStories (byte-level BPE, 4096 tokens):
 
-- a masked diffusion language model (MDLM), with its bound on the likelihood
+- a masked diffusion language model (MDLM), with or without the time input, and its bound on the likelihood
 - ancestral and confidence-based sampling, the latter also block by block; prompts and infilling
 - an autoregressive baseline on the same transformer, as a reference for the bound; it has no sampler
 
@@ -95,7 +95,7 @@ The commands behind the results are in [image results](docs/image-results.md#run
 
 ## What's next
 
-- **Text, towards LLaDA (Nie et al. 2025):** a model without the time input.
+- **Text, towards LLaDA (Nie et al. 2025):** fine-tuning on pairs of a prompt and a response.
 
 ## Papers
 
@@ -110,7 +110,7 @@ The commands behind the results are in [image results](docs/image-results.md#run
 - Heusel et al. 2017 (FID) and Bińkowski et al. 2018 (KID).
 - Austin et al. 2021 (D3PM): discrete diffusion, and masking as an absorbing state.
 - Sahoo et al. 2024 (MDLM): the masked diffusion bound, its SUBS parameterisation, and ancestral sampling.
-- Chang et al. 2022 (MaskGIT) and Nie et al. 2025 (LLaDA): confidence-based sampling.
+- Chang et al. 2022 (MaskGIT) and Nie et al. 2025 (LLaDA): confidence-based sampling; the latter also for the bound by the number of masked tokens.
 - Shi et al. 2024 (MD4): the bound's independence of the masking schedule.
 - Ou et al. 2024 (RADD) and Zheng et al. 2024: why the time input is optional; Zheng et al. also on float32 rounding in categorical sampling.
 - Kingma et al. 2021 (VDM): the low-discrepancy sampler of training times.

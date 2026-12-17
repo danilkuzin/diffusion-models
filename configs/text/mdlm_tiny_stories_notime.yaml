@@ -1,0 +1,32 @@
+# mdlm_tiny_stories.yaml without the time input (Ou et al. 2024; Nie et al. 2025)
+run_name: text_mdlm_tiny_stories_notime
+data:
+  type: tiny_stories
+  batch_size: 64
+  seq_len: 256
+  num_val_chunks: 1024
+model:
+  type: text_dit
+  embed_dim: 384
+  depth: 6
+  heads: 6
+  mlp_ratio: 4.0
+  dropout: 0.0
+  time_cond: false
+objective:
+  type: mdlm
+  t_min: 0.001
+train:
+  steps: 34122  # one epoch: 559,039,650 train tokens / (64 * 256)
+  lr: 3e-4  # at 1e-3 the loss stays on the unigram floor for ~13k steps
+  warmup_steps: 200
+  min_lr_frac: 0.1
+  weight_decay: 0.1
+  beta2: 0.99
+  grad_clip: 1.0
+  seed: 0
+eval:
+  every: 500
+  K: 8
+log:
+  ckpt_every: 2000
