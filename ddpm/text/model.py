@@ -85,6 +85,6 @@ class TextDiT(nn.Module):
                 tokens = block(tokens, c, self.mask)
             else:
                 tokens = block(tokens, c)
-        tokens = self.final(tokens, c)
+        logits: torch.Tensor = self.final(tokens, c)
 
-        return tokens
+        return logits

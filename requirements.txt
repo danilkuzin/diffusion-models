@@ -5,4 +5,4 @@ torchmetrics[image]
 matplotlib
 tensorboard
 Pillow
-tokenizers
+tokenizers<1  # until they get back trainers module

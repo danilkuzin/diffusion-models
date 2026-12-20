@@ -22,10 +22,9 @@ class PatchEmbed(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         _, _, H, W = x.shape
         assert H == self.img_size and W == self.img_size
-        x = self.proj(x)
-        x = x.flatten(2).transpose(1, 2)  # (B, N=grid_size**2, hidden_dim)
+        h: torch.Tensor = self.proj(x)  # (B, hidden_dim, grid_size, grid_size)
 
-        return x
+        return h.flatten(2).transpose(1, 2)  # (B, N=grid_size**2, hidden_dim)
 
 
 def get_2d_sincos_pos_embed(embed_dim: int, grid_size: int) -> torch.Tensor:

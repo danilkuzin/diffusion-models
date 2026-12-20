@@ -37,9 +37,9 @@ class ResBlock(torch.nn.Module):
         x1 = self.norm(x1)
         x1 = modulate(x1, shift, scale)
         x1 = self.nonlinearity(x1)
-        x = self.shortcut(x) + x1
+        out: torch.Tensor = self.shortcut(x) + x1
 
-        return x
+        return out
 
 
 class AttentionBlock(torch.nn.Module):
@@ -55,9 +55,9 @@ class AttentionBlock(torch.nn.Module):
         x_flat = x.reshape((B, C, H * W)).transpose(-1, -2)  # (B, H * W, C)
         attn_out, _ = self.attn(x_flat, x_flat, x_flat)
         attn_out = attn_out.transpose(-1, -2).reshape((B, C, H, W))
-        x = x + attn_out
+        out: torch.Tensor = x + attn_out
 
-        return x
+        return out
 
 
 class DownStage(torch.nn.Module):
@@ -89,8 +89,10 @@ class UpStage(torch.nn.Module):
         x = self.upsample(x)
         for block in self.blocks:
             x = block(x, t_emb)
+        # a module call returns Any, which overrides x's declared type; this restores it
+        out: torch.Tensor = x
 
-        return x
+        return out
 
 
 def _res_blocks(
@@ -249,6 +251,6 @@ class UNetWideResNetAttnCIFAR10(BaseModel):
         x = self.out_norm(x)  # (B, num_ch * mult_0, H, W)
         x = self.out_act(x)
         x = torch.cat([x, skip0], dim=1)
-        x = self.out_conv(x)
+        out: torch.Tensor = self.out_conv(x)
 
-        return x
+        return out

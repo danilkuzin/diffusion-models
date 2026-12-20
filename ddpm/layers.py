@@ -69,9 +69,9 @@ class DiTBlock(nn.Module):
         z = modulate(self.norm2(x), shift_mlp, scale_mlp)
         mlp_out = self.mlp(z)
         mlp_out = self.dropout_mlp(mlp_out)
-        x = x + gate_mlp.unsqueeze(1) * mlp_out
+        out: torch.Tensor = x + gate_mlp.unsqueeze(1) * mlp_out
 
-        return x
+        return out
 
 
 class FinalLayer(nn.Module):
@@ -95,9 +95,9 @@ class FinalLayer(nn.Module):
     def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
         shift, scale = self.adaln_modulation(c).chunk(2, dim=1)
         x = modulate(self.norm_final(x), shift, scale)
-        x = self.linear(x)  # (B, N, patch_size**2 * out_channels)
+        out: torch.Tensor = self.linear(x)  # (B, N, patch_size**2 * out_channels)
 
-        return x
+        return out
 
 
 def sincos_1d(pos: torch.Tensor, dim: int) -> torch.Tensor:

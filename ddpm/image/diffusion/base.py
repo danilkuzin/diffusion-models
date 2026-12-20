@@ -64,9 +64,8 @@ def predict_noise(
     omega = 1 + w. x: (B, C, H, W); t_batch: (B,); lbl_batch: (B,) long, None only without
     guidance -> eps (B, C, H, W), or the velocity for rectified flow. Every sampler calls the
     model only through this."""
-    eps: torch.Tensor
     if config.guidance is None:
-        eps = model(x, t_batch)
+        eps: torch.Tensor = model(x, t_batch)
         return eps
     if lbl_batch is None:
         raise ValueError("a guided model needs labels; num_classes is the null class")
